@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<!--
+  data-theme="light" is set on the <html> tag.
+  When the user clicks the toggle button, JavaScript
+  switches it to data-theme="dark" and all CSS variables
+  automatically update — no page reload needed!
+-->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaPay | Agent Dashboard</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+
+    /* =============================================
+       THEME VARIABLES — Light Mode (default)
+       These colours are used when data-theme="light"
+       is on the <html> element.
+    ============================================= */
+    [data-theme="light"] {
+      --bg:        #f4f6fb;       /* soft grey-white page background */
+      --surface:   #ffffff;       /* white cards and sidebar */
+      --border:    #e2e8f0;       /* light grey borders */
+      --accent:    #0ea5e9;       /* sky blue accent */
+      --accent2:   #6366f1;       /* indigo secondary accent */
+      --danger:    #ef4444;       /* red for failures */
+      --warn:      #f59e0b;       /* amber for pending */
+      --success-c: #10b981;       /* green for success */
+      --text:      #0f172a;       /* near-black text */
+      --muted:     #94a3b8;       /* slate grey for secondary text */
+      --shadow:    0 2px 12px rgba(0,0,0,0.07); /* subtle card shadow */
+      --dot-color: #cbd5e1;       /* dot grid colour */
+    }
+
+    /* =============================================
+       THEME VARIABLES — Dark Mode
+       These override the light values when
+       data-theme="dark" is set on <html>.
+    ============================================= */
+    [data-theme="dark"] {
+      --bg:        #0b0f1a;
+      --surface:   #111827;
+      --border:    #1f2d44;
+      --accent:    #00d4a1;       
+      --accent2:   #3b82f6;
+      --danger:    #f87171;
+      --warn:      #fbbf24;
+      --success-c: #34d399;
+      --text:      #f0f4ff;
+      --muted:     #6b7a99;
+      --shadow:    0 2px 12px rgba(0,0,0,0.4);
+      --dot-color: #1f2d44;
+    }
+
+    /* =============================================
+       SMOOTH TRANSITION between themes
+       When the theme toggles, all colour changes
+       animate over 0.3 seconds instead of snapping.
+    ============================================= */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      /* Dot-grid texture that changes colour with the theme */
+     /* background-image: radial-gradient(circle, var(--dot-color) 1px, transparent 1px);*/
+      background-size: 28px 28px;
+    }
+
+    /* =============================================
+       LAYOUT: Sidebar + Main side by side
+    ============================================= */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ---- SIDEBAR ---- */
+    .sidebar {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    /* App name / logo */
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+    }
+
+    /* The second word of the logo in default text colour */
+    .logo span {
+      color: var(--text);
+    }
+
+    /* ---- NAV LINKS ---- */
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    nav a.active,
+    nav a:hover {
+      /* faint accent-coloured background on hover/active */
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--accent);
+    }
+
+    nav a .icon {
+      font-size: 1rem;
+      width: 20px;
+      text-align: center;
+    }
+
+    /* ---- SIDEBAR BOTTOM: User info ---- */
+    .sidebar-user {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: var(--border);
+      border-radius: 10px;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.8rem;
+      
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .sidebar-user-info p  { font-size: 0.82rem; font-weight: 500; }
+    .sidebar-user-info small { font-size: 0.72rem; color: var(--muted); }
+
+    /* ---- MAIN CONTENT ---- */
+    .main {
+      flex: 1;
+      padding: 32px 28px;
+      overflow-x: hidden;
+    }
+
+    /* =============================================
+       TOP BAR: Title + Search + Theme Toggle
+    ============================================= */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .topbar h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+    }
+
+    .topbar h1 span { color: var(--accent); }
+
+    /* Right side of topbar: search + toggle together */
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-bar {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      gap: 8px;
+      min-width: 200px;
+      box-shadow: var(--shadow);
+    }
+
+    .search-bar input {
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    .search-bar input::placeholder { color: var(--muted); }
+
+    /* =============================================
+       THEME TOGGLE BUTTON
+       A pill-shaped button with a sun/moon icon.
+       The icon and label swap when theme changes.
+    ============================================= */
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* =============================================
+       STAT CARDS
+    ============================================= */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.5s ease both;
+    }
+
+    /* Stagger the card animations */
+    .stat-card:nth-child(1) { animation-delay: 0.1s; }
+    .stat-card:nth-child(2) { animation-delay: 0.2s; }
+    .stat-card:nth-child(3) { animation-delay: 0.3s; }
+    .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+    /* Decorative glow circle in card corner */
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: -20px; right: -20px;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.07;
+      /* Don't animate the pseudo-element on theme change */
+      transition: none;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.7rem;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-badge {
+      font-size: 0.73rem;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+      display: inline-block;
+    }
+
+    .stat-badge.up   { background: color-mix(in srgb, var(--success-c) 15%, transparent); color: var(--success-c); }
+    .stat-badge.down { background: color-mix(in srgb, var(--danger)    15%, transparent); color: var(--danger); }
+
+    /* =============================================
+       BOTTOM GRID: Transactions (left) + Agents (right)
+    ============================================= */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.5s ease 0.5s both;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+    }
+
+    .panel-action {
+      font-size: 0.78rem;
+      color: var(--accent);
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* ---- FILTER TABS ---- */
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.2s ease;
+    }
+
+    .tab.active,
+    .tab:hover {
+      background: var(--accent);
+      /* White text works on both teal (dark) and sky blue (light) */
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ---- TRANSACTION ROWS ---- */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      /* In light mode this gives a very subtle off-white look */
+      background: var(--bg);
+      border-radius: 10px;
+      border: 1px solid transparent;
+      transition: border-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .tx-item:hover { border-color: var(--border); }
+
+    .tx-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .tx-info { flex: 1; min-width: 0; }
+
+    .tx-info p {
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-info small { font-size: 0.73rem; color: var(--muted); }
+
+    .tx-right { text-align: right; flex-shrink: 0; }
+    .tx-right p { font-size: 0.88rem; font-weight: 600; }
+
+    /* Status badges */
+    .badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+      margin-top: 3px;
+    }
+
+    .badge.success { background: color-mix(in srgb, var(--success-c) 15%, transparent); color: var(--success-c); }
+    .badge.pending { background: color-mix(in srgb, var(--warn)      15%, transparent); color: var(--warn); }
+    .badge.failed  { background: color-mix(in srgb, var(--danger)    15%, transparent); color: var(--danger); }
+
+    /* ---- TOP AGENTS LIST ---- */
+    .agent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .agent-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .agent-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .agent-info { flex: 1; min-width: 0; }
+    .agent-info p { font-size: 0.82rem; font-weight: 500; }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 4px;
+      transition: width 1s ease; /* animate on load */
+    }
+
+    .agent-amount {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* =============================================
+       FADE-UP ANIMATION
+    ============================================= */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =============================================
+       MOBILE RESPONSIVE (768px and below)
+    ============================================= */
+    @media (max-width: 768px) {
+      .layout { flex-direction: column; }
+
+      .sidebar {
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        padding: 14px 18px;
+        position: static;
+        gap: 16px;
+        overflow-x: auto;
+      }
+
+      /* Hide nav links on small screens to save space */
+      nav { display: none; }
+
+      .sidebar-user { margin-top: 0; margin-left: auto; }
+
+      .main { padding: 20px 16px; }
+
+      .bottom-grid { grid-template-columns: 1fr; }
+
+      /* Stack search and toggle vertically on tiny screens */
+      .topbar-right { flex-wrap: wrap; }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="layout">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar">
+      <!-- Generic app name — no branding -->
+      <div class="logo">Nova<span>Pay</span></div>
+
+      <nav>
+        <a href="#" class="active"><span class="icon">📊</span> Dashboard</a>
+        <a href="#"><span class="icon">💳</span> Transactions</a>
+        <a href="#"><span class="icon">👥</span> Agents</a>
+        <a href="#"><span class="icon">📦</span> Products</a>
+        <a href="#"><span class="icon">📈</span> Analytics</a>
+        <a href="#"><span class="icon">⚙️</span> Settings</a>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="avatar">AD</div>
+        <div class="sidebar-user-info">
+          <p>Admin</p>
+          <small>Nairobi HQ</small>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main">
+
+      <!-- Top bar -->
+      <div class="topbar">
+        <h1>Agent <span>Dashboard</span></h1>
+
+        <!-- Search + Theme toggle grouped on the right -->
+        <div class="topbar-right">
+          <div class="search-bar">
+            <span>🔍</span>
+            <input type="text" placeholder="Search agent, TX ID..." id="searchInput" />
+          </div>
+
+          <!--
+            Theme toggle button.
+            The id="themeToggle" is used by JS below.
+            The icon and text inside will be swapped by JS when clicked.
+          -->
+          <button class="theme-toggle" id="themeToggle">
+            <span id="themeIcon">🌙</span>
+            <span id="themeLabel">Dark</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stat cards (filled by JS) -->
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <!-- Bottom panels -->
+      <div class="bottom-grid">
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Recent Transactions</h2>
+            <button class="panel-action">View all</button>
+          </div>
+
+          <div class="filter-tabs" id="filterTabs">
+            <button class="tab active" data-filter="all">All</button>
+            <button class="tab" data-filter="success">Success</button>
+            <button class="tab" data-filter="pending">Pending</button>
+            <button class="tab" data-filter="failed">Failed</button>
+          </div>
+
+          <div class="tx-list" id="txList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Top Agents</h2>
+            <button class="panel-action">See all</button>
+          </div>
+          <div class="agent-list" id="agentList"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+
+  <script>
+
+    const stats = [
+      { label: "Total Sales (KES)",  value: "2,847,500", badge: "+14%", trend: "up"   },
+      { label: "Active Agents",       value: "143",        badge: "+6",   trend: "up"   },
+      { label: "Transactions Today",  value: "528",        badge: "+21%", trend: "up"   },
+      { label: "Failed Transactions", value: "12",         badge: "+3",   trend: "down" },
+    ];
+
+    const transactions = [
+      { id: "TX-8842", agent: "Grace Wanjiru",  type: "💰", amount: "KES 14,200", status: "success", time: "2 min ago"   },
+      { id: "TX-8841", agent: "Moses Otieno",   type: "📱", amount: "KES 3,750",  status: "pending", time: "11 min ago"  },
+      { id: "TX-8840", agent: "Amina Hussain",  type: "💰", amount: "KES 28,000", status: "success", time: "18 min ago"  },
+      { id: "TX-8839", agent: "John Kamau",     type: "🔄", amount: "KES 9,400",  status: "failed",  time: "34 min ago"  },
+      { id: "TX-8838", agent: "Linet Achieng",  type: "💰", amount: "KES 5,100",  status: "success", time: "1 hr ago"    },
+      { id: "TX-8837", agent: "Brian Mwangi",   type: "📱", amount: "KES 19,600", status: "pending", time: "1.5 hrs ago" },
+      { id: "TX-8836", agent: "Faith Ndegwa",   type: "💰", amount: "KES 7,800",  status: "success", time: "2 hrs ago"   },
+    ];
+
+
+    // Icon colours derived from status — used in the tx-icon circle
+    const statusColor = {
+      success: 'var(--success-c)',
+      pending: 'var(--warn)',
+      failed:  'var(--danger)',
+    };
+
+    const agents = [
+      { name: "Grace Wanjiru", sales: "KES 412,000", percent: 95, initials: "GW", color: "#0ea5e9" },
+      { name: "Amina Hussain", sales: "KES 388,500", percent: 88, initials: "AH", color: "#6366f1" },
+      { name: "Brian Mwangi",  sales: "KES 302,100", percent: 72, initials: "BM", color: "#a78bfa" },
+      { name: "Linet Achieng", sales: "KES 270,400", percent: 65, initials: "LA", color: "#f59e0b" },
+      { name: "John Kamau",    sales: "KES 198,700", percent: 48, initials: "JK", color: "#f87171" },
+    ];
+
+
+    // =========================================
+    // RENDER FUNCTIONS
+    // =========================================
+
+    function renderStats() {
+      document.getElementById('statsGrid').innerHTML = stats.map(s => `
+        <div class="stat-card">
+          <p class="stat-label">${s.label}</p>
+          <p class="stat-value">${s.value}</p>
+          <span class="stat-badge ${s.trend}">${s.badge} vs last month</span>
+        </div>
+      `).join('');
+    }
+
+    function renderTransactions(filter = 'all') {
+      const filtered = filter === 'all'
+        ? transactions
+        : transactions.filter(tx => tx.status === filter);
+
+      document.getElementById('txList').innerHTML = filtered.map(tx => `
+        <div class="tx-item">
+          <div class="tx-icon" style="
+            background: color-mix(in srgb, ${statusColor[tx.status]} 15%, transparent);
+            color: ${statusColor[tx.status]}
+          ">
+            ${tx.type}
+          </div>
+          <div class="tx-info">
+            <p>${tx.agent}</p>
+            <small>${tx.id} · ${tx.time}</small>
+          </div>
+          <div class="tx-right">
+            <p>${tx.amount}</p>
+            <span class="badge ${tx.status}">${tx.status}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAgents() {
+      document.getElementById('agentList').innerHTML = agents.map((a, i) => `
+        <div class="agent-item">
+          <span class="rank">#${i + 1}</span>
+          <div class="agent-avatar" style="background: ${a.color}22; color: ${a.color}">
+            ${a.initials}
+          </div>
+          <div class="agent-info">
+            <p>${a.name}</p>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${a.percent}%"></div>
+            </div>
+          </div>
+          <span class="agent-amount">${a.sales}</span>
+        </div>
+      `).join('');
+    }
+
+
+    // =========================================
+    // THEME TOGGLE
+    // Reads the current theme from <html>, flips it,
+    // and updates the button icon/label to match.
+    // =========================================
+    document.getElementById('themeToggle').addEventListener('click', function () {
+
+      // Get the <html> element
+      const html = document.documentElement;
+
+      // Check what theme we're currently on
+      const isDark = html.getAttribute('data-theme') === 'dark';
+
+      if (isDark) {
+        // Switch to light
+        html.setAttribute('data-theme', 'light');
+        document.getElementById('themeIcon').textContent  = '🌙';   // moon icon
+        document.getElementById('themeLabel').textContent = 'Dark'; // button says "go dark"
+      } else {
+        // Switch to dark
+        html.setAttribute('data-theme', 'dark');
+        document.getElementById('themeIcon').textContent  = '☀️';    // sun icon
+        document.getElementById('themeLabel').textContent = 'Light'; // button says "go light"
+      }
+    });
+
+
+    // =========================================
+    // FILTER TABS
+    // =========================================
+    document.getElementById('filterTabs').addEventListener('click', function (e) {
+      if (!e.target.classList.contains('tab')) return;
+
+      // Remove active from all tabs, add to clicked one
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      e.target.classList.add('active');
+
+      renderTransactions(e.target.dataset.filter);
+    });
+
+
+    // =========================================
+    // LIVE SEARCH
+    // =========================================
+    document.getElementById('searchInput').addEventListener('input', function () {
+      const query = this.value.toLowerCase().trim();
+
+      if (query === '') {
+        renderTransactions('all');
+        return; // exit early — nothing to search
+      }
+
+      const results = transactions.filter(tx =>
+        tx.agent.toLowerCase().includes(query) ||
+        tx.id.toLowerCase().includes(query)
+      );
+
+      document.getElementById('txList').innerHTML = results.map(tx => `
+        <div class="tx-item">
+          <div class="tx-icon" style="
+            background: color-mix(in srgb, ${statusColor[tx.status]} 15%, transparent);
+            color: ${statusColor[tx.status]}
+          ">${tx.type}</div>
+          <div class="tx-info">
+            <p>${tx.agent}</p>
+            <small>${tx.id} · ${tx.time}</small>
+          </div>
+          <div class="tx-right">
+            <p>${tx.amount}</p>
+            <span class="badge ${tx.status}">${tx.status}</span>
+          </div>
+        </div>
+      `).join('');
+    });
+
+
+    // =========================================
+    // INIT — run on page load
+    // =========================================
+    renderStats();
+    renderTransactions();
+    renderAgents();
+
+  </script>
+
+</body>
+</html>
